@@ -126,6 +126,27 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
 .board-card:hover{box-shadow:var(--shadow-lift);transform:translateY(-1px);}
 .board-col.is-drop{outline:2px dashed var(--porto);outline-offset:-2px;background:var(--porto-soft);}
 
+.menu{position:absolute;right:0;top:44px;z-index:50;min-width:200px;background:var(--paper);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow-pop);padding:6px;}
+.menu button{width:100%;height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;border:0;background:transparent;border-radius:4px;font-family:inherit;font-size:14px;color:var(--gray-800);cursor:pointer;text-align:left;}
+.menu button:hover{background:var(--porto-soft);}
+.menu button .material-icons{font-size:20px;color:var(--porto);}
+.jira-chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:4px;background:var(--gray-30);color:var(--gray-700);font-size:11px;font-weight:700;}
+.jira-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--gray-300);}
+.jira-chip.is-new .dot{background:var(--gray-500);} .jira-chip.is-indeterminate .dot{background:var(--porto);} .jira-chip.is-done .dot{background:var(--positive);}
+.ds-toast-action{margin-top:8px;height:32px;padding:0 12px;border:1px solid var(--gray-100);border-radius:4px;background:var(--paper);font-family:inherit;font-size:13px;color:var(--gray-800);cursor:pointer;}
+.ds-toast-action:hover{background:var(--paper-2);}
+#print-area{display:none;}
+@media print{
+  @page{size:A4 landscape;margin:12mm;}
+  body{background:#fff;}
+  body > *:not(#print-area){display:none!important;}
+  #print-area{display:block;font-family:'Lato',sans-serif;color:#1D1F27;}
+  #print-area h1{font-size:20px;margin:0 0 4px;} #print-area p{font-size:11px;color:#555A64;margin:0 0 12px;}
+  #print-area table{width:100%;border-collapse:collapse;font-size:10.5px;}
+  #print-area th{text-align:left;font-weight:700;border-bottom:1.5px solid #3A4148;padding:6px;}
+  #print-area td{border-bottom:1px solid #E1E1E4;padding:6px;vertical-align:top;}
+  #print-area h2{font-size:13px;margin:16px 0 6px;color:#172C66;}
+}
 .ds-switch{width:36px;height:20px;border-radius:999px;background:var(--gray-100);border:1.5px solid var(--gray-300);box-sizing:border-box;position:relative;transition:background .15s,border-color .15s;cursor:pointer;flex-shrink:0;display:inline-block;}
 .ds-switch::after{content:'';position:absolute;top:1px;left:1px;width:15px;height:15px;background:var(--gray-300);border-radius:50%;transition:left .15s,background .15s;}
 .ds-switch.is-on{background:var(--porto);border-color:var(--porto);}
@@ -199,9 +220,19 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
               Mostrar concluídas
             </label>
           </div>
-          <div class="seg">
-            <button :class="vista==='quadro' ? 'is-on' : ''" @click="vista='quadro'">Quadro <span class="material-icons">view_kanban</span></button>
-            <button :class="vista==='lista' ? 'is-on' : ''" @click="vista='lista'">Lista <span class="material-icons">table_rows</span></button>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="relative" @click.outside="menuExport=false">
+              <button class="ds-btn ds-btn-secondary" @click="menuExport=!menuExport">Exportar <span class="material-icons">download</span></button>
+              <div class="menu" x-show="menuExport" x-transition.opacity>
+                <button @click="menuExport=false; exportarCSV()"><span class="material-icons">table_view</span>Planilha (CSV)</button>
+                <button @click="menuExport=false; exportarPDF()"><span class="material-icons">picture_as_pdf</span>PDF para reunião</button>
+              </div>
+            </div>
+            <div class="seg">
+              <button :class="vista==='quadro' ? 'is-on' : ''" @click="vista='quadro'">Quadro <span class="material-icons">view_kanban</span></button>
+              <button :class="vista==='lista' ? 'is-on' : ''" @click="vista='lista'">Lista <span class="material-icons">table_rows</span></button>
+              <button :class="vista==='lixeira' ? 'is-on' : ''" @click="vista='lixeira'">Lixeira <span class="board-count" style="background:var(--gray-30);color:var(--gray-700)" x-show="lixeira.length" x-text="lixeira.length"></span><span class="material-icons">delete_outline</span></button>
+            </div>
           </div>
         </div>
 
@@ -225,10 +256,19 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
                     <div class="flex flex-wrap items-center gap-1.5 mt-3">
                       <span class="ds-tag" :class="prioridadeTag(d.prioridade)" x-text="prioridadeNome(d.prioridade)"></span>
                       <template x-if="atrasada(d)"><span class="ds-tag ds-tag-negative">Atrasada</span></template>
+                      <template x-if="parada(d)"><span class="ds-tag ds-tag-warning" x-text="'Parada há ' + diasNaEtapa(d) + 'd'"></span></template>
                     </div>
-                    <div class="flex items-center gap-1 text-[12px] text-gray-600 mt-2" x-show="d.prazo">
-                      <span class="material-icons text-[15px]">event</span><span x-text="fmtData(d.prazo)"></span>
+                    <div class="flex items-center gap-1 text-[12px] text-gray-600 mt-2">
+                      <span class="material-icons text-[15px]">schedule</span><span x-text="tempoNaEtapa(d)"></span>
                     </div>
+                    <div class="flex items-center gap-1 text-[12px] text-gray-600 mt-1" x-show="d.prazo">
+                      <span class="material-icons text-[15px]">event</span><span x-text="'Prazo ' + (d.prazo ? fmtData(d.prazo) : '')"></span>
+                    </div>
+                    <template x-if="d.jira_key">
+                      <div class="mt-2"><span class="jira-chip" :class="jiraInfo(d.jira_key)?.categoria ? 'is-' + jiraInfo(d.jira_key).categoria : ''" :title="jiraInfo(d.jira_key)?.erro || ''">
+                        <span class="dot"></span><span x-text="d.jira_key + (jiraInfo(d.jira_key)?.status ? ' · ' + jiraInfo(d.jira_key).status : '')"></span>
+                      </span></div>
+                    </template>
                   </button>
                 </template>
                 <div x-show="!porEtapa(e.id).length" class="text-[13px] text-gray-500 text-center py-6">Nenhuma demanda</div>
@@ -241,25 +281,27 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
         <div x-show="vista==='lista'">
           <div class="ds-table-wrap">
             <table class="ds-table" style="min-width:1100px">
-              <colgroup><col style="width:90px"><col><col style="width:200px"><col style="width:170px"><col style="width:120px"><col style="width:120px"><col style="width:140px"></colgroup>
-              <thead><tr><th>Código</th><th>Título</th><th>Etapa</th><th>Responsáveis</th><th>Prioridade</th><th>Prazo</th><th class="ds-acts">Ações</th></tr></thead>
+              <colgroup><col style="width:80px"><col><col style="width:190px"><col style="width:130px"><col style="width:150px"><col style="width:160px"><col style="width:110px"><col style="width:110px"><col style="width:140px"></colgroup>
+              <thead><tr><th>Código</th><th>Título</th><th>Etapa</th><th>Na etapa há</th><th>Responsáveis</th><th>Jira</th><th>Prioridade</th><th>Prazo</th><th class="ds-acts">Ações</th></tr></thead>
               <tbody>
                 <template x-for="d in paginaAtual" :key="d.id">
                   <tr>
                     <td x-text="'#' + d.id"></td>
                     <td :title="d.titulo" x-text="d.titulo"></td>
                     <td><span class="ds-tag" :class="etapaTag(d.etapa)" x-text="etapa(d.etapa)?.nome"></span></td>
+                    <td :class="parada(d) ? 'text-warning font-bold' : ''" x-text="duracao(d.etapa_desde)"></td>
                     <td x-text="(etapa(d.etapa)?.responsaveis || []).join(', ') || '-'"></td>
+                    <td><template x-if="d.jira_key"><span class="jira-chip" :class="jiraInfo(d.jira_key)?.categoria ? 'is-' + jiraInfo(d.jira_key).categoria : ''"><span class="dot"></span><span x-text="d.jira_key + (jiraInfo(d.jira_key)?.status ? ' · ' + jiraInfo(d.jira_key).status : '')"></span></span></template><span x-show="!d.jira_key">-</span></td>
                     <td><span class="ds-tag" :class="prioridadeTag(d.prioridade)" x-text="prioridadeNome(d.prioridade)"></span></td>
                     <td :class="atrasada(d) ? 'text-negative font-bold' : ''" x-text="d.prazo ? fmtData(d.prazo) : '-'"></td>
                     <td class="ds-acts">
                       <button class="ds-act" title="Visualizar" @click="abrirDetalhe(d)"><span class="material-icons">visibility</span></button>
                       <button class="ds-act" title="Editar" @click="openForm(d)"><span class="material-icons">edit</span></button>
-                      <button class="ds-act" title="Excluir" @click="confirmarExcluir(d)"><span class="material-icons">delete_outline</span></button>
+                      <button class="ds-act" title="Mover para a lixeira" @click="confirmarExcluir(d)"><span class="material-icons">delete_outline</span></button>
                     </td>
                   </tr>
                 </template>
-                <tr x-show="!filtradas.length"><td colspan="7" style="height:80px;text-align:center;color:var(--gray-500)">Nenhuma demanda encontrada</td></tr>
+                <tr x-show="!filtradas.length"><td colspan="9" style="height:80px;text-align:center;color:var(--gray-500)">Nenhuma demanda encontrada</td></tr>
               </tbody>
             </table>
           </div>
@@ -273,6 +315,33 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
             </template>
             <button class="ds-pg" :disabled="pagina===totalPaginas" @click="pagina++" title="Próxima página"><span class="material-icons">chevron_right</span></button>
           </nav>
+        </div>
+
+        <!-- Lixeira -->
+        <div x-show="vista==='lixeira'">
+          <p class="text-[14px] text-gray-700 mb-4">Demandas excluídas ficam aqui e podem ser restauradas a qualquer momento.</p>
+          <div class="ds-table-wrap">
+            <table class="ds-table" style="min-width:900px">
+              <colgroup><col style="width:80px"><col><col style="width:200px"><col style="width:200px"><col style="width:140px"></colgroup>
+              <thead><tr><th>Código</th><th>Título</th><th>Etapa</th><th>Excluída em</th><th class="ds-acts">Ações</th></tr></thead>
+              <tbody>
+                <template x-for="d in lixeiraFiltrada" :key="d.id">
+                  <tr>
+                    <td x-text="'#' + d.id"></td>
+                    <td :title="d.titulo" x-text="d.titulo"></td>
+                    <td><span class="ds-tag ds-tag-neutral" x-text="etapa(d.etapa)?.nome"></span></td>
+                    <td x-text="fmtDataHora(d.deleted_at)"></td>
+                    <td class="ds-acts">
+                      <button class="ds-act" title="Visualizar" @click="abrirDetalhe(d)"><span class="material-icons">visibility</span></button>
+                      <button class="ds-act" title="Restaurar" @click="restaurar(d)"><span class="material-icons">restore_from_trash</span></button>
+                      <button class="ds-act" title="Excluir definitivamente" @click="confirmarExcluirDefinitivo(d)"><span class="material-icons">delete_forever</span></button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="!lixeiraFiltrada.length"><td colspan="5" style="height:80px;text-align:center;color:var(--gray-500)">A lixeira está vazia</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </main>
     </div>
@@ -290,19 +359,27 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
               <span class="ds-tag" :class="etapaTag(view.etapa)" x-text="etapa(view.etapa)?.nome"></span>
               <span class="ds-tag" :class="prioridadeTag(view.prioridade)" x-text="'Prioridade ' + prioridadeNome(view.prioridade).toLowerCase()"></span>
               <template x-if="atrasada(view)"><span class="ds-tag ds-tag-negative">Atrasada</span></template>
+              <template x-if="parada(view)"><span class="ds-tag ds-tag-warning" x-text="'Parada há ' + diasNaEtapa(view) + 'd'"></span></template>
+              <template x-if="view.deleted_at"><span class="ds-tag ds-tag-neutral">Na lixeira</span></template>
             </div>
           </div>
           <button class="ds-btn ds-btn-ghost ds-btn-icon" title="Fechar" @click="view=null"><span class="material-icons">close</span></button>
         </div>
 
         <div class="p-6 space-y-5">
+          <template x-if="view.deleted_at">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-ds-lg" style="background:var(--warning-soft)">
+              <div class="text-[14px] text-gray-800">Esta demanda está na lixeira desde <b x-text="fmtDataHora(view.deleted_at)"></b>.</div>
+              <button class="ds-btn ds-btn-primary" @click="restaurar(view)">Restaurar <span class="material-icons">restore_from_trash</span></button>
+            </div>
+          </template>
           <!-- mover etapa -->
-          <div class="ds-card p-4" style="box-shadow:none;background:var(--paper-2)">
+          <div class="ds-card p-4" style="box-shadow:none;background:var(--paper-2)" x-show="!view.deleted_at">
             <div class="tracker-sm text-gray-500">Etapa atual</div>
             <div class="flex flex-wrap items-center justify-between gap-3 mt-2">
               <div>
                 <div class="text-[15px] font-bold text-gray-800" x-text="etapa(view.etapa)?.nome"></div>
-                <div class="text-[13px] text-gray-600" x-text="(etapa(view.etapa)?.responsaveis || []).length ? 'Com ' + etapa(view.etapa).responsaveis.join(' e ') : 'Demanda finalizada'"></div>
+                <div class="text-[13px] text-gray-600" x-text="((etapa(view.etapa)?.responsaveis || []).length ? 'Com ' + etapa(view.etapa).responsaveis.join(' e ') : 'Demanda finalizada') + ' · ' + tempoNaEtapa(view)"></div>
               </div>
               <div class="flex flex-wrap gap-2">
                 <template x-if="view.etapa==='design_review'">
@@ -331,17 +408,45 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
             <div class="col-span-2"><div class="tracker-sm text-gray-500">Descrição</div><div class="mt-1 whitespace-pre-wrap text-gray-700" x-text="view.descricao || '-'"></div></div>
           </div>
 
+          <div class="ds-card p-4" style="box-shadow:none">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="tracker-sm text-gray-500">Jira</div>
+                <template x-if="view.jira_key">
+                  <div class="mt-1 text-[14px]">
+                    <template x-if="jiraUrl(view.jira_key)"><a class="ulink font-bold" :href="jiraUrl(view.jira_key)" target="_blank" rel="noopener" x-text="view.jira_key"></a></template>
+                    <b x-show="!jiraUrl(view.jira_key)" x-text="view.jira_key"></b>
+                    <template x-if="jiraInfo(view.jira_key)?.status"><span class="jira-chip ml-2" :class="'is-' + (jiraInfo(view.jira_key).categoria || '')"><span class="dot"></span><span x-text="jiraInfo(view.jira_key).status"></span></span></template>
+                    <div class="text-[13px] text-gray-600 mt-1" x-show="jiraInfo(view.jira_key)?.resumo" x-text="jiraInfo(view.jira_key)?.resumo + (jiraInfo(view.jira_key)?.responsavel ? ' · ' + jiraInfo(view.jira_key).responsavel : '')"></div>
+                    <div class="text-[13px] text-negative mt-1" x-show="jiraInfo(view.jira_key)?.erro" x-text="jiraInfo(view.jira_key)?.erro"></div>
+                    <div class="text-[13px] text-gray-500 mt-1" x-show="!jira.configurado">Status indisponível: integração com o Jira ainda não configurada.</div>
+                  </div>
+                </template>
+                <div class="mt-1 text-[14px] text-gray-600" x-show="!view.jira_key">Nenhum card ligado.</div>
+              </div>
+              <div class="flex gap-2" x-show="!view.deleted_at">
+                <template x-if="!view.jira_key && jira.configurado && jira.projeto">
+                  <button class="ds-btn ds-btn-soft" :disabled="criandoJira" @click="criarNoJira(view)"><span x-text="criandoJira ? 'Criando…' : 'Criar card em ' + jira.projeto"></span> <span class="material-icons">add_task</span></button>
+                </template>
+                <button class="ds-btn ds-btn-secondary" @click="openForm(view)" x-text="view.jira_key ? 'Trocar card' : 'Ligar card'"></button>
+              </div>
+            </div>
+          </div>
+
           <div>
             <div class="tracker-sm text-gray-500 mb-2">Histórico</div>
             <div x-show="carregandoHist" class="text-[13px] text-gray-500">Carregando…</div>
             <ol class="space-y-3" x-show="!carregandoHist">
               <template x-for="h in historico" :key="h.id">
                 <li class="flex gap-3">
-                  <span class="material-icons text-porto text-[18px] mt-0.5" x-text="h.de ? 'arrow_forward' : 'add_circle'"></span>
-                  <div class="text-[13px]">
-                    <div class="text-gray-800">
-                      <template x-if="h.de"><span><span x-text="etapa(h.de)?.nome"></span> → <b x-text="etapa(h.para)?.nome"></b></span></template>
-                      <template x-if="!h.de"><span>Criada em <b x-text="etapa(h.para)?.nome"></b></span></template>
+                  <span class="material-icons text-porto text-[18px] mt-0.5" x-text="{criacao:'add_circle', etapa:'arrow_forward', edicao:'edit', lixeira:'delete_outline', restaurada:'restore_from_trash'}[h.tipo] || 'history'"></span>
+                  <div class="text-[13px] min-w-0">
+                    <div class="text-gray-800 break-words">
+                      <template x-if="h.tipo==='etapa'"><span><span x-text="etapa(h.de)?.nome"></span> → <b x-text="etapa(h.para)?.nome"></b></span></template>
+                      <template x-if="h.tipo==='criacao'"><span>Criada em <b x-text="etapa(h.para)?.nome"></b></span></template>
+                      <template x-if="h.tipo==='lixeira'"><span>Movida para a <b>lixeira</b></span></template>
+                      <template x-if="h.tipo==='restaurada'"><span><b>Restaurada</b> da lixeira</span></template>
+                      <template x-if="h.tipo==='edicao'"><span x-text="descreveEdicao(h)"></span></template>
                     </div>
                     <div class="text-gray-500" x-text="fmtDataHora(h.created_at) + (h.por ? ' · ' + h.por : '')"></div>
                   </div>
@@ -352,8 +457,13 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
         </div>
 
         <div class="flex justify-between gap-2 p-6 border-t border-rule">
-          <button class="ds-btn ds-btn-danger" @click="confirmarExcluir(view)">Excluir <span class="material-icons">delete_outline</span></button>
-          <button class="ds-btn ds-btn-secondary" @click="openForm(view)">Editar <span class="material-icons">edit</span></button>
+          <template x-if="!view.deleted_at">
+            <button class="ds-btn ds-btn-danger" @click="confirmarExcluir(view)">Mover para a lixeira <span class="material-icons">delete_outline</span></button>
+          </template>
+          <template x-if="view.deleted_at">
+            <button class="ds-btn ds-btn-danger" @click="confirmarExcluirDefinitivo(view)">Excluir definitivamente <span class="material-icons">delete_forever</span></button>
+          </template>
+          <button class="ds-btn ds-btn-secondary" x-show="!view.deleted_at" @click="openForm(view)">Editar <span class="material-icons">edit</span></button>
         </div>
       </div>
     </template>
@@ -401,6 +511,11 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
           <label class="block text-[14px] text-gray-700 mb-1">Link (Figma, Jira…)</label>
           <input class="ds-input" type="url" x-model="form.link" placeholder="https://" />
         </div>
+        <div>
+          <label class="block text-[14px] text-gray-700 mb-1">Card do Jira</label>
+          <input class="ds-input" x-model="form.jira_key" placeholder="Ex.: DONE-123" />
+          <p class="text-[12px] text-gray-500 mt-1">Cole a chave ou o link do card. O status aparece no quadro.</p>
+        </div>
       </div>
       <div class="flex justify-end gap-2 p-6 border-t border-rule">
         <button type="button" class="ds-btn ds-btn-secondary" @click="form.open=false">Cancelar</button>
@@ -434,11 +549,15 @@ textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;
       <div class="ds-toast-content">
         <div class="ds-toast-title" x-text="toast.title"></div>
         <div class="ds-toast-desc" x-show="toast.description" x-text="toast.description"></div>
+        <button class="ds-toast-action" x-show="toast.actionLabel" @click="const f=toast.onAction; toast.open=false; f && f()" x-text="toast.actionLabel"></button>
       </div>
       <button class="ds-toast-close" @click="toast.open=false"><span class="material-icons">close</span></button>
     </div>
   </div>
 </div>
+
+<!-- ============ ÁREA DE IMPRESSÃO (PDF) ============ -->
+<div id="print-area"></div>
 
 <script>
 const SUPABASE_URL = 'https://tswheeliewybnpisecco.supabase.co';
@@ -448,21 +567,25 @@ const POR_PAGINA = 10;
 
 function app(){
   return {
-    ready:false, carregando:false,
+    ready:false, carregando:false, agora:Date.now(),
     eu: (()=>{ try{ return localStorage.getItem('eu') || ''; }catch(e){ return ''; } })(),
     etapas:[], demandas:[], historico:[], carregandoHist:false,
-    vista: (()=>{ try{ return localStorage.getItem('vista') || 'quadro'; }catch(e){ return 'quadro'; } })(),
-    busca:'', filtroPessoa:'', mostrarConcluidas:false, pagina:1,
+    vista: (()=>{ try{ const v = localStorage.getItem('vista'); return ['quadro','lista','lixeira'].includes(v) ? v : 'quadro'; }catch(e){ return 'quadro'; } })(),
+    busca:'', filtroPessoa:'', mostrarConcluidas:false, pagina:1, menuExport:false,
     view:null, arrastando:null, dropAlvo:null,
     form:{open:false},
+    jira:{configurado:false, base_url:null, projeto:null}, jiraStatus:{}, criandoJira:false,
     confirmModal:{open:false, title:'', message:'', confirmLabel:'Confirmar', cancelLabel:'Cancelar', tone:'primary', onConfirm:null},
     toast:{open:false, type:'success', title:'', description:''}, _toastT:null,
 
     async init(){
       this.$watch('vista', v => { try{ localStorage.setItem('vista', v); }catch(e){} });
       this.$watch('eu', v => { try{ localStorage.setItem('eu', v); }catch(e){} });
+      setInterval(() => this.agora = Date.now(), 60000);
       await this.carregar();
       this.ready = true;
+      this.carregarJira();
+      setInterval(() => this.atualizarStatusJira(), 5 * 60000);
       sb.channel('demandas').on('postgres_changes', {event:'*', schema:'public', table:'demandas'}, () => this.carregarDemandas()).subscribe();
     },
 
@@ -475,20 +598,60 @@ function app(){
     async carregarDemandas(){
       const { data, error } = await sb.from('demandas').select('*').order('prazo', {ascending:true, nullsFirst:false}).order('id', {ascending:false});
       if(error) return this.notify({type:'negative', title:'Erro ao carregar demandas', description:error.message});
+      const chavesAntes = this.chavesJira.join();
       this.demandas = data;
       if(this.view){ const v = data.find(d => d.id===this.view.id); this.view = v || null; }
+      if(this.jira.configurado && this.chavesJira.join() !== chavesAntes) this.atualizarStatusJira();
+    },
+
+    // ---------- Jira ----------
+    async carregarJira(){
+      try{
+        const { data, error } = await sb.functions.invoke('jira', { body:{ action:'config' } });
+        if(error || !data) return;
+        this.jira = data;
+        if(data.configurado) this.atualizarStatusJira();
+      }catch(e){}
+    },
+    get chavesJira(){ return [...new Set(this.demandas.filter(d => d.jira_key && !d.deleted_at).map(d => d.jira_key))].sort(); },
+    async atualizarStatusJira(){
+      if(!this.jira.configurado || !this.chavesJira.length) return;
+      try{
+        const { data } = await sb.functions.invoke('jira', { body:{ action:'status', keys:this.chavesJira } });
+        if(data?.issues) this.jiraStatus = Object.assign({}, this.jiraStatus, data.issues);
+      }catch(e){}
+    },
+    jiraInfo(k){ return k ? this.jiraStatus[k] : null; },
+    jiraUrl(k){ return this.jiraStatus[k]?.url || (this.jira.base_url ? `${this.jira.base_url}/browse/${k}` : null); },
+    async criarNoJira(d){
+      this.criandoJira = true;
+      try{
+        const { data, error } = await sb.functions.invoke('jira', { body:{ action:'criar', demanda_id:d.id, por:this.eu || null } });
+        if(error){ let msg = error.message; try{ const b = await error.context.json(); msg = b.error + (b.detalhe ? ' — ' + b.detalhe : ''); }catch(e){} throw new Error(msg); }
+        this.notify({type:'success', title:`Card ${data.key} criado no Jira`, actionLabel:'Abrir no Jira', onAction:() => window.open(data.url, '_blank', 'noopener')});
+        await this.carregarDemandas();
+        this.atualizarStatusJira();
+        if(this.view) this.abrirDetalhe(this.view);
+      }catch(e){ this.notify({type:'negative', title:'Não foi possível criar o card', description:e.message, duration:8000}); }
+      this.criandoJira = false;
     },
 
     // ---------- derivados ----------
     get pessoas(){ return [...new Set(this.etapas.flatMap(e => e.responsaveis))]; },
+    get ativas(){ return this.demandas.filter(d => !d.deleted_at); },
+    get lixeira(){ return this.demandas.filter(d => d.deleted_at).sort((a,b) => b.deleted_at.localeCompare(a.deleted_at)); },
+    get lixeiraFiltrada(){ return this.lixeira.filter(d => this.casaBusca(d)); },
     get etapasVisiveis(){ return this.etapas.filter(e => this.mostrarConcluidas || e.id!=='concluida').filter(e => !this.filtroPessoa || e.responsaveis.includes(this.filtroPessoa)); },
-    get filtradas(){
+    casaBusca(d){
       const q = this.busca.trim().toLowerCase().replace(/^#/, '');
-      return this.demandas.filter(d => {
+      if(!q) return true;
+      return String(d.id)===q || d.titulo.toLowerCase().includes(q) || (d.descricao||'').toLowerCase().includes(q) || (d.jira_key||'').toLowerCase().includes(q);
+    },
+    get filtradas(){
+      return this.ativas.filter(d => {
         if(!this.mostrarConcluidas && d.etapa==='concluida') return false;
         if(this.filtroPessoa && !(this.etapa(d.etapa)?.responsaveis || []).includes(this.filtroPessoa)) return false;
-        if(!q) return true;
-        return String(d.id)===q || d.titulo.toLowerCase().includes(q) || (d.descricao||'').toLowerCase().includes(q);
+        return this.casaBusca(d);
       });
     },
     porEtapa(id){ return this.filtradas.filter(d => d.etapa===id); },
@@ -502,15 +665,35 @@ function app(){
     etapaTag(id){ return ({ux_ui:'ds-tag-info', validacao:'ds-tag-info', desenvolvimento:'ds-tag-neutral', handoff:'ds-tag-neutral', design_review:'ds-tag-warning', alteracao:'ds-tag-negative', perfil_acesso:'ds-tag-warning', concluida:'ds-tag-positive'})[id] || 'ds-tag-neutral'; },
     prioridadeNome(p){ return ({baixa:'Baixa', media:'Média', alta:'Alta'})[p] || p; },
     prioridadeTag(p){ return ({baixa:'ds-tag-neutral', media:'ds-tag-warning', alta:'ds-tag-negative'})[p]; },
-    atrasada(d){ if(!d.prazo || d.etapa==='concluida') return false; return d.prazo < hoje(); },
+    atrasada(d){ if(!d.prazo || d.etapa==='concluida' || d.deleted_at) return false; return d.prazo < hoje(); },
+
+    // ---------- tempo na etapa ----------
+    diasNaEtapa(d){ return Math.floor((this.agora - new Date(d.etapa_desde).getTime()) / 86400000); },
+    parada(d){ if(d.etapa==='concluida' || d.deleted_at) return false; const lim = this.etapa(d.etapa)?.limite_dias ?? 3; return this.diasNaEtapa(d) >= lim; },
+    duracao(iso){
+      const min = Math.max(0, Math.floor((this.agora - new Date(iso).getTime()) / 60000));
+      if(min < 60) return min <= 1 ? 'agora' : `${min} min`;
+      const hs = Math.floor(min / 60); if(hs < 24) return `${hs} h`;
+      const dias = Math.floor(hs / 24); return dias === 1 ? '1 dia' : `${dias} dias`;
+    },
+    tempoNaEtapa(d){ const t = this.duracao(d.etapa_desde); const nome = this.etapa(d.etapa)?.nome || ''; return t === 'agora' ? `Chegou agora em ${nome}` : `Há ${t} em ${nome}`; },
+
     fmtData(s){ const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; },
     fmtDataHora(s){ return new Date(s).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); },
     linkSeguro(u){ try{ const x = new URL(u); return ['http:','https:'].includes(x.protocol) ? x.href : null; }catch(e){ return null; } },
+    descreveEdicao(h){
+      const nomes = {titulo:'o título', descricao:'a descrição', prioridade:'a prioridade', prazo:'o prazo', link:'o link', jira_key:'o card do Jira'};
+      const fmt = v => v == null || v === '' ? 'vazio' : h.campo==='prazo' ? this.fmtData(v) : h.campo==='prioridade' ? this.prioridadeNome(v) : v;
+      if(h.campo === 'descricao') return 'Editou a descrição';
+      if(h.valor_antigo == null || h.valor_antigo === '') return `Definiu ${nomes[h.campo] || h.campo}: ${fmt(h.valor_novo)}`;
+      if(h.valor_novo == null || h.valor_novo === '') return `Removeu ${nomes[h.campo] || h.campo} (${fmt(h.valor_antigo)})`;
+      return `Alterou ${nomes[h.campo] || h.campo}: ${fmt(h.valor_antigo)} → ${fmt(h.valor_novo)}`;
+    },
 
     // ---------- ações ----------
     async abrirDetalhe(d){
       this.view = d; this.carregandoHist = true; this.historico = [];
-      const { data } = await sb.from('demanda_historico').select('*').eq('demanda_id', d.id).order('created_at', {ascending:false});
+      const { data } = await sb.from('demanda_historico').select('*').eq('demanda_id', d.id).order('created_at', {ascending:false}).order('id', {ascending:false});
       this.historico = data || []; this.carregandoHist = false;
     },
     async mover(d, para){
@@ -525,13 +708,19 @@ function app(){
 
     openForm(d){
       this.form = d
-        ? {open:true, id:d.id, titulo:d.titulo, descricao:d.descricao||'', prioridade:d.prioridade, prazo:d.prazo||'', etapa:d.etapa, link:d.link||''}
-        : {open:true, id:null, titulo:'', descricao:'', prioridade:'media', prazo:'', etapa:'ux_ui', link:''};
+        ? {open:true, id:d.id, titulo:d.titulo, descricao:d.descricao||'', prioridade:d.prioridade, prazo:d.prazo||'', etapa:d.etapa, link:d.link||'', jira_key:d.jira_key||''}
+        : {open:true, id:null, titulo:'', descricao:'', prioridade:'media', prazo:'', etapa:'ux_ui', link:'', jira_key:''};
     },
     async salvar(){
-      this.carregando = true;
       const f = this.form;
-      const payload = { titulo:f.titulo.trim(), descricao:f.descricao.trim() || null, prioridade:f.prioridade, prazo:f.prazo || null, etapa:f.etapa, link:f.link.trim() || null, atualizado_por:this.eu || null };
+      let jira_key = null;
+      if(f.jira_key.trim()){
+        const m = f.jira_key.trim().toUpperCase().match(/[A-Z][A-Z0-9_]+-\d+/);
+        if(!m) return this.notify({type:'warning', title:'Card do Jira inválido', description:'Use a chave do card, como DONE-123, ou cole o link dele.'});
+        jira_key = m[0];
+      }
+      this.carregando = true;
+      const payload = { titulo:f.titulo.trim(), descricao:f.descricao.trim() || null, prioridade:f.prioridade, prazo:f.prazo || null, etapa:f.etapa, link:f.link.trim() || null, jira_key, atualizado_por:this.eu || null };
       if(!f.id) payload.criado_por = this.eu || null;
       const { error } = f.id ? await sb.from('demandas').update(payload).eq('id', f.id) : await sb.from('demandas').insert(payload);
       this.carregando = false;
@@ -541,14 +730,78 @@ function app(){
       await this.carregarDemandas();
       if(this.view && this.view.id===f.id) this.abrirDetalhe(this.view);
     },
+
+    // ---------- lixeira ----------
     confirmarExcluir(d){
-      this.openConfirm({ title:'Excluir demanda', message:`A demanda #${d.id} "${d.titulo}" e todo o histórico dela serão apagados. Essa ação não pode ser desfeita.`, confirmLabel:'Excluir', tone:'danger',
+      this.openConfirm({ title:'Mover para a lixeira', message:`A demanda #${d.id} "${d.titulo}" sai do quadro e vai para a lixeira. Dá para restaurar depois.`, confirmLabel:'Mover para a lixeira', tone:'danger',
         onConfirm: async () => {
-          const { error } = await sb.from('demandas').delete().eq('id', d.id);
+          const { error } = await sb.from('demandas').update({ deleted_at:new Date().toISOString(), atualizado_por:this.eu || null }).eq('id', d.id);
           if(error) return this.notify({type:'negative', title:'Não foi possível excluir', description:error.message});
           if(this.view && this.view.id===d.id) this.view = null;
-          this.notify('Demanda excluída'); this.carregarDemandas();
+          this.notify({type:'success', title:'Demanda movida para a lixeira', actionLabel:'Desfazer', onAction:() => this.restaurar(d), duration:7000});
+          this.carregarDemandas();
         }});
+    },
+    async restaurar(d){
+      const { error } = await sb.from('demandas').update({ deleted_at:null, atualizado_por:this.eu || null }).eq('id', d.id);
+      if(error) return this.notify({type:'negative', title:'Não foi possível restaurar', description:error.message});
+      this.notify({type:'success', title:'Demanda restaurada', description:`#${d.id} voltou para ${this.etapa(d.etapa)?.nome}.`});
+      await this.carregarDemandas();
+      if(this.view && this.view.id===d.id) this.abrirDetalhe(this.view);
+    },
+    confirmarExcluirDefinitivo(d){
+      this.openConfirm({ title:'Excluir definitivamente', message:`A demanda #${d.id} "${d.titulo}" e todo o histórico dela serão apagados para sempre. Essa ação não pode ser desfeita.`, confirmLabel:'Excluir para sempre', tone:'danger',
+        onConfirm: async () => {
+          const { error } = await sb.from('demandas').delete().eq('id', d.id).not('deleted_at', 'is', null);
+          if(error) return this.notify({type:'negative', title:'Não foi possível excluir', description:error.message});
+          if(this.view && this.view.id===d.id) this.view = null;
+          this.notify('Demanda excluída definitivamente'); this.carregarDemandas();
+        }});
+    },
+
+    // ---------- exportar ----------
+    linhasExport(){
+      return this.filtradas.slice().sort((a,b) => (this.etapa(a.etapa)?.ordem ?? 0) - (this.etapa(b.etapa)?.ordem ?? 0) || a.id - b.id).map(d => ({
+        'Código': '#' + d.id,
+        'Título': d.titulo,
+        'Etapa': this.etapa(d.etapa)?.nome || d.etapa,
+        'Responsáveis': (this.etapa(d.etapa)?.responsaveis || []).join(', '),
+        'Na etapa há': this.duracao(d.etapa_desde),
+        'Prioridade': this.prioridadeNome(d.prioridade),
+        'Prazo': d.prazo ? this.fmtData(d.prazo) : '',
+        'Situação': [this.atrasada(d) ? 'Atrasada' : '', this.parada(d) ? 'Parada' : ''].filter(Boolean).join(', '),
+        'Jira': d.jira_key ? d.jira_key + (this.jiraInfo(d.jira_key)?.status ? ' (' + this.jiraInfo(d.jira_key).status + ')' : '') : '',
+        'Link': d.link || '',
+        'Descrição': d.descricao || '',
+      }));
+    },
+    exportarCSV(){
+      const linhas = this.linhasExport();
+      if(!linhas.length) return this.notify({type:'warning', title:'Nada para exportar', description:'Nenhuma demanda com os filtros atuais.'});
+      const cols = Object.keys(linhas[0]);
+      const esc = v => { let s = String(v ?? ''); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      const csv = '\ufeff' + [cols.map(esc).join(';'), ...linhas.map(l => cols.map(c => esc(l[c])).join(';'))].join('\r\n');
+      const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+      const a = document.createElement('a'); a.href = url; a.download = `demandas-${hoje()}.csv`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+    exportarPDF(){
+      const linhas = this.linhasExport();
+      if(!linhas.length) return this.notify({type:'warning', title:'Nada para exportar', description:'Nenhuma demanda com os filtros atuais.'});
+      const el = document.getElementById('print-area');
+      const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+      const cols = ['Código','Título','Responsáveis','Na etapa há','Prioridade','Prazo','Situação','Jira'];
+      const filtros = [this.filtroPessoa ? 'Responsável: ' + this.filtroPessoa : 'Todos os responsáveis', this.mostrarConcluidas ? 'com concluídas' : 'sem concluídas', this.busca.trim() ? 'busca: "' + this.busca.trim() + '"' : ''].filter(Boolean).join(' · ');
+      let html = `<h1>Demandas</h1><p>Gerado em ${esc(this.fmtDataHora(new Date().toISOString()))} · ${linhas.length} demanda(s) · ${esc(filtros)}</p>`;
+      const grupos = {};
+      linhas.forEach(l => (grupos[l['Etapa']] ||= []).push(l));
+      for(const [nome, ls] of Object.entries(grupos)){
+        html += `<h2>${esc(nome)} (${ls.length})</h2><table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>`;
+        html += ls.map(l => `<tr>${cols.map(c => `<td>${esc(l[c])}</td>`).join('')}</tr>`).join('');
+        html += '</tbody></table>';
+      }
+      el.innerHTML = html;
+      setTimeout(() => window.print(), 50);
     },
 
     // ---------- DS: confirmação e toast ----------
@@ -557,7 +810,7 @@ function app(){
     cancelConfirm(){ this.confirmModal.open = false; },
     notify(t){
       const o = typeof t === 'string' ? {type:'success', title:t} : t;
-      this.toast = Object.assign({open:true, type:'success', title:'', description:''}, o, {open:true});
+      this.toast = Object.assign({open:true, type:'success', title:'', description:'', actionLabel:'', onAction:null}, o, {open:true});
       clearTimeout(this._toastT); this._toastT = setTimeout(() => this.toast.open = false, o.duration || 4000);
     },
   };

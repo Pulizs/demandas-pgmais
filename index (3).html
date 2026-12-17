@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demandas · PGMais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: { extend: {
+    fontFamily: { display:['Lato','system-ui','sans-serif'], sans:['Lato','system-ui','sans-serif'], mono:['"Lato"','monospace'] },
+    colors: {
+      gray:{0:'#FFFFFF',10:'#F5F7F8',30:'#EFF0F2',50:'#E1E1E4',100:'#CBD0D6',200:'#B5BCC4',300:'#9EA7B1',400:'#8A929B',500:'#7C818A',600:'#6B717C',700:'#555A64',800:'#3A4148',900:'#1D1F27'},
+      blue:{50:'#EAEFFA',100:'#D3DBF3',200:'#AEBCE5',300:'#8095D1',400:'#3A57A6',500:'#172C66',600:'#142759',700:'#11214D',800:'#0F1C41',900:'#0C1634'},
+      red:{50:'#FEE6E0',500:'#F52D00',900:'#EE1100'}, amber:{50:'#FFF7E0',500:'#FFBE00',900:'#FF9900'}, emerald:{50:'#E8FDEA',500:'#40EB4F',900:'#1CDD26'},
+      ink:'#1D1F27','ink-2':'#555A64','ink-3':'#7C818A',muted:'#9EA7B1',paper:'#FFFFFF','paper-2':'#F5F7F8',rule:'#E1E1E4','rule-soft':'#EFF0F2',
+      porto:'#172C66','porto-2':'#0C1634','porto-soft':'#EAEFFA','porto-100':'#D3DBF3',accent:'#FF9900','accent-soft':'#FFF7E0',
+      positive:'#1CDD26','positive-soft':'#E8FDEA',warning:'#FF9900','warning-soft':'#FFF7E0',negative:'#F52D00','negative-soft':'#FEE6E0',info:'#0044F5'
+    },
+    boxShadow:{ soft:'0 1px 2px rgba(29,31,39,.05), 0 1px 3px rgba(29,31,39,.08)', lift:'0 4px 8px -2px rgba(29,31,39,.10), 0 2px 4px -2px rgba(29,31,39,.06)', pop:'0 12px 16px -4px rgba(29,31,39,.08), 0 4px 6px -2px rgba(29,31,39,.03)' },
+    borderRadius:{ ds:'4px', 'ds-lg':'6px' }
+  } }
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script defer src="https://unpkg.com/alpinejs@3.14.9/dist/cdn.min.js"></script>
+<style>
+:root{
+  --gray-0:#FFFFFF;--gray-10:#F5F7F8;--gray-30:#EFF0F2;--gray-50:#E1E1E4;--gray-100:#CBD0D6;--gray-200:#B5BCC4;--gray-300:#9EA7B1;--gray-400:#8A929B;
+  --gray-500:#7C818A;--gray-600:#6B717C;--gray-700:#555A64;--gray-800:#3A4148;--gray-900:#1D1F27;
+  --pri-50:#EAEFFA;--pri-100:#D3DBF3;--pri-500:#172C66;--pri-900:#0C1634;
+  --suc-50:#E8FDEA;--suc-900:#1CDD26;--wrn-50:#FFF7E0;--wrn-900:#FF9900;--err-50:#FEE6E0;--err-500:#F52D00;--info:#0044F5;
+  --ink:var(--gray-900);--paper:var(--gray-0);--paper-2:var(--gray-10);--rule:var(--gray-50);--rule-soft:var(--gray-30);
+  --porto:var(--pri-500);--porto-2:var(--pri-900);--porto-soft:var(--pri-50);--porto-100:var(--pri-100);
+  --positive:var(--suc-900);--positive-soft:var(--suc-50);--warning:var(--wrn-900);--warning-soft:var(--wrn-50);--negative:var(--err-500);--negative-soft:var(--err-50);
+  --shadow-soft:0 1px 2px rgba(29,31,39,.05),0 1px 3px rgba(29,31,39,.08);
+  --shadow-lift:0 4px 8px -2px rgba(29,31,39,.10),0 2px 4px -2px rgba(29,31,39,.06);
+  --shadow-pop:0 12px 16px -4px rgba(29,31,39,.08),0 4px 6px -2px rgba(29,31,39,.03);
+}
+[x-cloak]{display:none!important}
+body{margin:0;font-family:'Lato',system-ui,sans-serif;background:var(--paper-2);color:var(--gray-800);}
+.tracker-sm{letter-spacing:.12em;text-transform:uppercase;font-size:10px;font-weight:700;}
+.ds-card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;box-shadow:var(--shadow-soft);}
+.ds-input{box-sizing:border-box;height:40px;background:var(--paper);border:1px solid var(--gray-100);border-radius:4px;padding:0 12px;font-family:inherit;font-size:14px;line-height:normal;color:var(--gray-800);transition:all .15s;width:100%;}
+.ds-input::placeholder{color:var(--gray-300);}
+.ds-input:focus{outline:none;border-color:var(--porto);box-shadow:0 0 0 4px var(--porto-soft);}
+textarea.ds-input{height:auto;min-height:80px;padding:10px 12px;line-height:1.5;resize:vertical;}
+.ds-select{box-sizing:border-box;height:40px;appearance:none;-webkit-appearance:none;background-color:var(--paper);border:1px solid var(--gray-100);border-radius:4px;padding:0 36px 0 12px;font-family:inherit;font-size:14px;line-height:normal;color:var(--gray-800);cursor:pointer;transition:all .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23555A64'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:24px;}
+.ds-select:focus{outline:none;border-color:var(--porto);box-shadow:0 0 0 4px var(--porto-soft);}
+.ds-btn{box-sizing:border-box;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;font-family:inherit;font-size:14px;font-weight:400;line-height:1;white-space:nowrap;border-radius:4px;transition:all .15s;cursor:pointer;}
+.ds-btn .material-icons{font-size:20px;}
+.ds-btn:disabled{opacity:.5;cursor:not-allowed;}
+.ds-btn-icon{width:40px;padding:0;}
+.ds-btn-primary{background:var(--porto);color:#fff;border:1px solid var(--porto);}
+.ds-btn-primary:hover:not(:disabled){background:var(--porto-2);border-color:var(--porto-2);}
+.ds-btn-secondary{background:var(--paper);color:var(--gray-800);border:1px solid var(--gray-100);}
+.ds-btn-secondary:hover{background:var(--paper-2);border-color:var(--gray-300);}
+.ds-btn-soft{background:var(--porto-soft);color:var(--porto);border:1px solid transparent;}
+.ds-btn-soft:hover{background:var(--porto-100);}
+.ds-btn-ghost{background:transparent;color:var(--porto);border:1px solid transparent;}
+.ds-btn-ghost:hover{background:rgba(23,44,102,.08);}
+.ds-btn-danger{background:var(--paper);color:var(--negative);border:1px solid var(--negative);}
+.ds-btn-danger:hover{background:var(--negative-soft);}
+.ds-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:9999px;font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap;}
+.ds-tag::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
+.ds-tag-neutral{background:var(--gray-30);color:var(--gray-700);}
+.ds-tag-positive{background:var(--positive-soft);color:var(--positive);}
+.ds-tag-negative{background:var(--negative-soft);color:var(--negative);}
+.ds-tag-warning{background:var(--warning-soft);color:var(--warning);}
+.ds-tag-info{background:var(--porto-soft);color:var(--porto);}
+.ulink{color:var(--porto);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s;}
+.ulink:hover{border-bottom-color:var(--porto);}
+
+.ds-topbar{height:77px;background:var(--paper);border-bottom:1px solid var(--gray-100);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 35px 0 31px;}
+.ds-hello{font-size:14px;color:var(--gray-600);}
+.ds-page{padding:67px 48px 40px;}
+.ds-page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;flex-wrap:wrap;}
+.ds-page-title{font-size:31px;font-weight:700;line-height:1.2;color:var(--gray-800);margin:0;}
+.ds-page-sub{font-size:16px;color:var(--gray-700);margin:6px 0 0;}
+.ds-btn-cta{width:300px;margin-top:12px;font-size:15px;}
+.ds-btn-cta .material-icons{font-size:24px;}
+
+.ds-search{box-sizing:border-box;width:850px;max-width:100%;height:60px;margin:56px auto 32px;background:var(--paper);border:1px solid var(--gray-100);border-radius:6px;display:flex;align-items:center;gap:12px;padding:0 10px 0 28px;}
+.ds-search:focus-within{border-color:var(--porto);box-shadow:0 0 0 4px var(--porto-soft);}
+.ds-search > .material-icons{font-size:23px;color:var(--gray-900);}
+.ds-search input{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;font-family:inherit;font-size:13px;color:var(--ink);}
+.ds-search input::placeholder{color:var(--gray-300);}
+.ds-search-btn{height:40px;width:209px;flex-shrink:0;border:0;border-radius:4px;background:var(--porto-soft);color:var(--porto);font-family:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .15s;}
+.ds-search-btn:hover{background:var(--porto-100);}
+.ds-search-btn .material-icons{font-size:22px;}
+
+.ds-table-wrap{background:var(--paper);border:1px solid var(--gray-100);overflow-x:auto;}
+.ds-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;}
+.ds-table th{height:50px;text-align:left;font-weight:400;color:var(--gray-700);padding:0 8px 0 20px;background:var(--paper);border-bottom:1px solid var(--gray-100);}
+.ds-table td{height:50px;padding:0 8px 0 20px;color:var(--gray-800);border-bottom:1px solid var(--gray-100);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ds-table tbody tr:last-child td{border-bottom:0;}
+.ds-table tbody tr:nth-of-type(odd) td{background:var(--gray-30);}
+.ds-table tbody tr:nth-of-type(even) td{background:var(--paper);}
+.ds-table tbody tr:hover td{background:var(--porto-soft);}
+.ds-table th.ds-acts{text-align:right;padding-right:21px;}
+.ds-table td.ds-acts{text-align:right;padding:0 17px 0 0;white-space:nowrap;font-size:0;}
+.ds-act{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--porto);border-radius:4px;cursor:pointer;vertical-align:middle;transition:background .15s;}
+.ds-act .material-icons{font-size:17px;}
+.ds-act:hover{background:rgba(23,44,102,.08);}
+
+.ds-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:25px;}
+.ds-pg{width:40px;height:40px;border:0;border-radius:4px;background:var(--paper);color:var(--gray-700);box-shadow:var(--shadow-lift);font-family:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s;}
+.ds-pg:hover{background:var(--porto-soft);}
+.ds-pg.is-active{background:var(--porto);color:#fff;}
+.ds-pg:disabled{opacity:.4;cursor:not-allowed;}
+.ds-pg .material-icons{font-size:24px;color:var(--gray-800);}
+.ds-pg-gap{width:40px;text-align:center;color:var(--gray-700);font-size:14px;}
+
+/* Quadro por etapa */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:16px;overflow-x:auto;padding-bottom:8px;}
+.board-col{background:var(--rule-soft);border-radius:6px;display:flex;flex-direction:column;min-height:420px;}
+.board-col-head{padding:14px 14px 10px;border-bottom:1px solid var(--rule);}
+.board-count{min-width:22px;height:22px;padding:0 6px;border-radius:9999px;background:var(--porto-soft);color:var(--porto);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}
+.board-cards{padding:10px;display:flex;flex-direction:column;gap:10px;flex:1;}
+.board-card{text-align:left;width:100%;padding:12px 14px;cursor:pointer;transition:box-shadow .15s,transform .15s;}
+.board-card:hover{box-shadow:var(--shadow-lift);transform:translateY(-1px);}
+.board-col.is-drop{outline:2px dashed var(--porto);outline-offset:-2px;background:var(--porto-soft);}
+
+.ds-switch{width:36px;height:20px;border-radius:999px;background:var(--gray-100);border:1.5px solid var(--gray-300);box-sizing:border-box;position:relative;transition:background .15s,border-color .15s;cursor:pointer;flex-shrink:0;display:inline-block;}
+.ds-switch::after{content:'';position:absolute;top:1px;left:1px;width:15px;height:15px;background:var(--gray-300);border-radius:50%;transition:left .15s,background .15s;}
+.ds-switch.is-on{background:var(--porto);border-color:var(--porto);}
+.ds-switch.is-on::after{left:17px;background:var(--gray-0);}
+.seg{display:inline-flex;border:1px solid var(--gray-100);border-radius:4px;overflow:hidden;background:var(--paper);}
+.seg button{height:38px;padding:0 14px;font-family:inherit;font-size:14px;color:var(--gray-700);display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;cursor:pointer;}
+.seg button .material-icons{font-size:20px;}
+.seg button.is-on{background:var(--porto);color:#fff;}
+
+.ds-toast{position:fixed;right:24px;bottom:24px;z-index:9999;display:flex;align-items:stretch;background:var(--gray-0);border-radius:6px;box-shadow:var(--shadow-pop);min-width:340px;max-width:420px;overflow:hidden;}
+.ds-toast-bar{width:3px;margin:8px 0;border-radius:4px;flex-shrink:0;}
+.ds-toast-bar-success{background:var(--positive);}.ds-toast-bar-warning{background:var(--warning);}.ds-toast-bar-negative{background:var(--negative);}.ds-toast-bar-info{background:var(--info);}
+.ds-toast-body{display:flex;align-items:flex-start;gap:12px;padding:16px;flex:1;min-width:0;}
+.ds-toast-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--gray-0);}
+.ds-toast-circle .material-icons{font-size:18px;}
+.ds-toast-circle-success{background:var(--positive);}.ds-toast-circle-warning{background:var(--warning);}.ds-toast-circle-negative{background:var(--negative);}.ds-toast-circle-info{background:var(--info);}
+.ds-toast-content{flex:1;min-width:0;}
+.ds-toast-title{font-size:14px;font-weight:700;color:var(--gray-900);line-height:1.3;}
+.ds-toast-desc{font-size:12px;color:var(--gray-500);margin-top:2px;line-height:1.4;}
+.ds-toast-close{flex-shrink:0;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;color:var(--gray-500);background:transparent;border:none;cursor:pointer;}
+.ds-toast-close .material-icons{font-size:18px;}
+.ds-toast-close:hover{background:var(--negative-soft);color:var(--negative);}
+
+@media (max-width:768px){ .ds-page{padding:32px 16px 32px;} .ds-topbar{padding:0 16px;} .ds-btn-cta{width:100%;} .ds-search-btn{width:auto;padding:0 14px;} .ds-search{padding-left:14px;} }
+</style>
+</head>
+<body>
+<div x-data="app()" x-init="init()" x-cloak>
+
+  <!-- ============ APP ============ -->
+  <template x-if="ready">
+    <div>
+      <header class="ds-topbar">
+        <div class="flex items-center gap-2 text-porto">
+          <span class="material-icons">view_kanban</span>
+          <span class="text-lg font-black">Demandas</span>
+          <span class="text-[14px] text-gray-500 hidden sm:inline">· PGMais</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="ds-hello hidden sm:inline">Você é</span>
+          <select class="ds-select" x-model="eu" title="Quem está usando">
+            <option value="">Selecione…</option>
+            <template x-for="p in pessoas" :key="p"><option :value="p" :selected="p===eu" x-text="p"></option></template>
+          </select>
+        </div>
+      </header>
+
+      <main class="ds-page">
+        <div class="ds-page-head">
+          <div>
+            <h1 class="ds-page-title">Demandas</h1>
+            <p class="ds-page-sub">Acompanhe cada demanda do UX/UI até o perfil de acesso</p>
+          </div>
+          <button class="ds-btn ds-btn-primary ds-btn-cta" @click="openForm()">Cadastrar Demanda <span class="material-icons">add</span></button>
+        </div>
+
+        <form class="ds-search" @submit.prevent="pagina=1">
+          <span class="material-icons">search</span>
+          <input placeholder="Pesquise por Código, Título ou Descrição" x-model="busca" @input="pagina=1" />
+          <button type="submit" class="ds-search-btn">Pesquisar <span class="material-icons">search</span></button>
+        </form>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <select class="ds-select" x-model="filtroPessoa" @change="pagina=1" title="Responsável">
+              <option value="">Todos os responsáveis</option>
+              <template x-for="p in pessoas" :key="p"><option :value="p" x-text="p"></option></template>
+            </select>
+            <label class="flex items-center gap-2 text-[14px] text-gray-700 cursor-pointer select-none">
+              <span class="ds-switch" :class="mostrarConcluidas ? 'is-on' : ''" @click="mostrarConcluidas=!mostrarConcluidas"></span>
+              Mostrar concluídas
+            </label>
+          </div>
+          <div class="seg">
+            <button :class="vista==='quadro' ? 'is-on' : ''" @click="vista='quadro'">Quadro <span class="material-icons">view_kanban</span></button>
+            <button :class="vista==='lista' ? 'is-on' : ''" @click="vista='lista'">Lista <span class="material-icons">table_rows</span></button>
+          </div>
+        </div>
+
+        <!-- Quadro -->
+        <div class="board" x-show="vista==='quadro'">
+          <template x-for="e in etapasVisiveis" :key="e.id">
+            <section class="board-col" :class="dropAlvo===e.id ? 'is-drop' : ''"
+                     @dragover.prevent="dropAlvo=e.id" @dragleave="dropAlvo=null" @drop.prevent="soltar(e.id)">
+              <div class="board-col-head">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[15px] font-bold text-gray-800" x-text="e.nome"></span>
+                  <span class="board-count" x-text="porEtapa(e.id).length"></span>
+                </div>
+                <div class="text-[12px] text-gray-500 mt-1" x-text="e.responsaveis.length ? e.responsaveis.join(' e ') : 'Fim do fluxo'"></div>
+              </div>
+              <div class="board-cards">
+                <template x-for="d in porEtapa(e.id)" :key="d.id">
+                  <button class="ds-card board-card" draggable="true" @dragstart="arrastando=d" @dragend="arrastando=null; dropAlvo=null" @click="abrirDetalhe(d)">
+                    <div class="text-[12px] text-gray-500" x-text="'#' + d.id"></div>
+                    <div class="text-[14px] font-bold text-gray-800 mt-0.5 leading-snug" x-text="d.titulo"></div>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-3">
+                      <span class="ds-tag" :class="prioridadeTag(d.prioridade)" x-text="prioridadeNome(d.prioridade)"></span>
+                      <template x-if="atrasada(d)"><span class="ds-tag ds-tag-negative">Atrasada</span></template>
+                    </div>
+                    <div class="flex items-center gap-1 text-[12px] text-gray-600 mt-2" x-show="d.prazo">
+                      <span class="material-icons text-[15px]">event</span><span x-text="fmtData(d.prazo)"></span>
+                    </div>
+                  </button>
+                </template>
+                <div x-show="!porEtapa(e.id).length" class="text-[13px] text-gray-500 text-center py-6">Nenhuma demanda</div>
+              </div>
+            </section>
+          </template>
+        </div>
+
+        <!-- Lista -->
+        <div x-show="vista==='lista'">
+          <div class="ds-table-wrap">
+            <table class="ds-table" style="min-width:1100px">
+              <colgroup><col style="width:90px"><col><col style="width:200px"><col style="width:170px"><col style="width:120px"><col style="width:120px"><col style="width:140px"></colgroup>
+              <thead><tr><th>Código</th><th>Título</th><th>Etapa</th><th>Responsáveis</th><th>Prioridade</th><th>Prazo</th><th class="ds-acts">Ações</th></tr></thead>
+              <tbody>
+                <template x-for="d in paginaAtual" :key="d.id">
+                  <tr>
+                    <td x-text="'#' + d.id"></td>
+                    <td :title="d.titulo" x-text="d.titulo"></td>
+                    <td><span class="ds-tag" :class="etapaTag(d.etapa)" x-text="etapa(d.etapa)?.nome"></span></td>
+                    <td x-text="(etapa(d.etapa)?.responsaveis || []).join(', ') || '-'"></td>
+                    <td><span class="ds-tag" :class="prioridadeTag(d.prioridade)" x-text="prioridadeNome(d.prioridade)"></span></td>
+                    <td :class="atrasada(d) ? 'text-negative font-bold' : ''" x-text="d.prazo ? fmtData(d.prazo) : '-'"></td>
+                    <td class="ds-acts">
+                      <button class="ds-act" title="Visualizar" @click="abrirDetalhe(d)"><span class="material-icons">visibility</span></button>
+                      <button class="ds-act" title="Editar" @click="openForm(d)"><span class="material-icons">edit</span></button>
+                      <button class="ds-act" title="Excluir" @click="confirmarExcluir(d)"><span class="material-icons">delete_outline</span></button>
+                    </td>
+                  </tr>
+                </template>
+                <tr x-show="!filtradas.length"><td colspan="7" style="height:80px;text-align:center;color:var(--gray-500)">Nenhuma demanda encontrada</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <nav class="ds-pager" aria-label="Paginação" x-show="totalPaginas>1">
+            <button class="ds-pg" :disabled="pagina===1" @click="pagina--" title="Página anterior"><span class="material-icons">chevron_left</span></button>
+            <template x-for="(p,i) in paginas" :key="i+'-'+p">
+              <span class="contents">
+                <span x-show="p==='…'" class="ds-pg-gap">...</span>
+                <button x-show="p!=='…'" class="ds-pg" :class="p===pagina ? 'is-active' : ''" @click="pagina=p" x-text="p"></button>
+              </span>
+            </template>
+            <button class="ds-pg" :disabled="pagina===totalPaginas" @click="pagina++" title="Próxima página"><span class="material-icons">chevron_right</span></button>
+          </nav>
+        </div>
+      </main>
+    </div>
+  </template>
+
+  <!-- ============ MODAL DE DETALHE ============ -->
+  <div x-show="view" x-transition.opacity class="fixed inset-0 z-[100] bg-ink/40 flex items-center justify-center p-6" @click.self="view=null" @keydown.escape.window="view=null">
+    <template x-if="view">
+      <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-paper border border-rule rounded-ds-lg shadow-pop">
+        <div class="flex items-start justify-between gap-4 p-6 border-b border-rule">
+          <div class="min-w-0">
+            <div class="text-[12px] text-gray-500" x-text="'#' + view.id"></div>
+            <h2 class="text-xl font-bold text-gray-800 mt-0.5 break-words" x-text="view.titulo"></h2>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <span class="ds-tag" :class="etapaTag(view.etapa)" x-text="etapa(view.etapa)?.nome"></span>
+              <span class="ds-tag" :class="prioridadeTag(view.prioridade)" x-text="'Prioridade ' + prioridadeNome(view.prioridade).toLowerCase()"></span>
+              <template x-if="atrasada(view)"><span class="ds-tag ds-tag-negative">Atrasada</span></template>
+            </div>
+          </div>
+          <button class="ds-btn ds-btn-ghost ds-btn-icon" title="Fechar" @click="view=null"><span class="material-icons">close</span></button>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <!-- mover etapa -->
+          <div class="ds-card p-4" style="box-shadow:none;background:var(--paper-2)">
+            <div class="tracker-sm text-gray-500">Etapa atual</div>
+            <div class="flex flex-wrap items-center justify-between gap-3 mt-2">
+              <div>
+                <div class="text-[15px] font-bold text-gray-800" x-text="etapa(view.etapa)?.nome"></div>
+                <div class="text-[13px] text-gray-600" x-text="(etapa(view.etapa)?.responsaveis || []).length ? 'Com ' + etapa(view.etapa).responsaveis.join(' e ') : 'Demanda finalizada'"></div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <template x-if="view.etapa==='design_review'">
+                  <button class="ds-btn ds-btn-secondary" @click="mover(view,'alteracao')">Pedir alteração <span class="material-icons">replay</span></button>
+                </template>
+                <template x-if="etapa(view.etapa)?.proxima">
+                  <button class="ds-btn ds-btn-primary" @click="mover(view, etapa(view.etapa).proxima)">
+                    <span x-text="(view.etapa==='design_review' ? 'Aprovar → ' : 'Avançar → ') + etapa(etapa(view.etapa).proxima).nome"></span>
+                  </button>
+                </template>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 mt-3">
+              <span class="text-[13px] text-gray-600">Mover para</span>
+              <select class="ds-select" style="height:40px" :value="view.etapa" @change="mover(view, $event.target.value)">
+                <template x-for="e in etapas" :key="e.id"><option :value="e.id" :selected="e.id===view.etapa" x-text="e.nome"></option></template>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 text-[14px]">
+            <div><div class="tracker-sm text-gray-500">Prazo</div><div class="mt-1" x-text="view.prazo ? fmtData(view.prazo) : '-'"></div></div>
+            <div><div class="tracker-sm text-gray-500">Criada por</div><div class="mt-1 break-all" x-text="view.criado_por || '-'"></div></div>
+            <div class="col-span-2"><div class="tracker-sm text-gray-500">Link</div>
+              <div class="mt-1 break-all"><template x-if="linkSeguro(view.link)"><a class="ulink" :href="linkSeguro(view.link)" target="_blank" rel="noopener" x-text="view.link"></a></template><span x-show="!linkSeguro(view.link)">-</span></div></div>
+            <div class="col-span-2"><div class="tracker-sm text-gray-500">Descrição</div><div class="mt-1 whitespace-pre-wrap text-gray-700" x-text="view.descricao || '-'"></div></div>
+          </div>
+
+          <div>
+            <div class="tracker-sm text-gray-500 mb-2">Histórico</div>
+            <div x-show="carregandoHist" class="text-[13px] text-gray-500">Carregando…</div>
+            <ol class="space-y-3" x-show="!carregandoHist">
+              <template x-for="h in historico" :key="h.id">
+                <li class="flex gap-3">
+                  <span class="material-icons text-porto text-[18px] mt-0.5" x-text="h.de ? 'arrow_forward' : 'add_circle'"></span>
+                  <div class="text-[13px]">
+                    <div class="text-gray-800">
+                      <template x-if="h.de"><span><span x-text="etapa(h.de)?.nome"></span> → <b x-text="etapa(h.para)?.nome"></b></span></template>
+                      <template x-if="!h.de"><span>Criada em <b x-text="etapa(h.para)?.nome"></b></span></template>
+                    </div>
+                    <div class="text-gray-500" x-text="fmtDataHora(h.created_at) + (h.por ? ' · ' + h.por : '')"></div>
+                  </div>
+                </li>
+              </template>
+            </ol>
+          </div>
+        </div>
+
+        <div class="flex justify-between gap-2 p-6 border-t border-rule">
+          <button class="ds-btn ds-btn-danger" @click="confirmarExcluir(view)">Excluir <span class="material-icons">delete_outline</span></button>
+          <button class="ds-btn ds-btn-secondary" @click="openForm(view)">Editar <span class="material-icons">edit</span></button>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- ============ DRAWER CADASTRO/EDIÇÃO ============ -->
+  <div x-show="form.open" class="fixed inset-0 z-[101]" @keydown.escape.window="form.open=false">
+    <div class="absolute inset-0 bg-ink/40" x-show="form.open" x-transition.opacity @click="form.open=false"></div>
+    <form x-show="form.open" @submit.prevent="salvar()"
+          x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+          x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+          class="absolute inset-y-0 right-0 w-full sm:w-[440px] bg-paper shadow-pop flex flex-col">
+      <div class="flex items-center justify-between p-6 border-b border-rule">
+        <h2 class="text-xl font-bold text-gray-800" x-text="form.id ? 'Editar demanda' : 'Cadastrar demanda'"></h2>
+        <button type="button" class="ds-btn ds-btn-ghost ds-btn-icon" title="Fechar" @click="form.open=false"><span class="material-icons">close</span></button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6 space-y-4">
+        <div>
+          <label class="block text-[14px] text-gray-700 mb-1">Título <span class="text-negative">*</span></label>
+          <input class="ds-input" required maxlength="200" x-model="form.titulo" placeholder="Ex.: Tela de cadastro de Modelo" />
+        </div>
+        <div>
+          <label class="block text-[14px] text-gray-700 mb-1">Descrição</label>
+          <textarea class="ds-input" rows="5" x-model="form.descricao" placeholder="Contexto, regras, critérios de aceite…"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[14px] text-gray-700 mb-1">Prioridade</label>
+            <select class="ds-select w-full" x-model="form.prioridade">
+              <option value="baixa">Baixa</option><option value="media">Média</option><option value="alta">Alta</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[14px] text-gray-700 mb-1">Prazo</label>
+            <input class="ds-input" type="date" x-model="form.prazo" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[14px] text-gray-700 mb-1">Etapa</label>
+          <select class="ds-select w-full" x-model="form.etapa">
+            <template x-for="e in etapas" :key="e.id"><option :value="e.id" :selected="e.id===form.etapa" x-text="e.nome + (e.responsaveis.length ? ' — ' + e.responsaveis.join(' e ') : '')"></option></template>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[14px] text-gray-700 mb-1">Link (Figma, Jira…)</label>
+          <input class="ds-input" type="url" x-model="form.link" placeholder="https://" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 p-6 border-t border-rule">
+        <button type="button" class="ds-btn ds-btn-secondary" @click="form.open=false">Cancelar</button>
+        <button class="ds-btn ds-btn-primary" :disabled="carregando"><span x-text="form.id ? 'Salvar' : 'Cadastrar'"></span> <span class="material-icons">check</span></button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ============ MODAL DE CONFIRMAÇÃO ============ -->
+  <div x-show="confirmModal.open" x-transition.opacity class="fixed inset-0 z-[105] bg-ink/40 flex items-center justify-center p-6" @click.self="cancelConfirm()">
+    <div class="w-full max-w-sm bg-paper border border-rule rounded-ds-lg shadow-pop p-6">
+      <div class="w-10 h-10 rounded-full flex items-center justify-center mb-4" :class="confirmModal.tone==='danger' ? 'bg-negative-soft text-negative' : 'bg-porto-soft text-porto'">
+        <span class="material-icons" x-text="confirmModal.tone==='danger' ? 'warning_amber' : 'help_outline'"></span>
+      </div>
+      <div class="text-xl font-bold text-gray-800" x-text="confirmModal.title"></div>
+      <div class="text-[14px] text-gray-700 mt-2 leading-relaxed" x-text="confirmModal.message"></div>
+      <div class="mt-6 flex gap-2 justify-end">
+        <button @click="cancelConfirm()" class="ds-btn ds-btn-secondary" x-text="confirmModal.cancelLabel"></button>
+        <button @click="acceptConfirm()" class="ds-btn" :class="confirmModal.tone==='danger' ? 'ds-btn-danger' : 'ds-btn-primary'" x-text="confirmModal.confirmLabel"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TOAST ============ -->
+  <div x-show="toast.open" x-transition class="ds-toast">
+    <div class="ds-toast-bar" :class="'ds-toast-bar-' + toast.type"></div>
+    <div class="ds-toast-body">
+      <div class="ds-toast-circle" :class="'ds-toast-circle-' + toast.type">
+        <span class="material-icons" x-text="{success:'check', warning:'warning_amber', negative:'error_outline', info:'info'}[toast.type]"></span>
+      </div>
+      <div class="ds-toast-content">
+        <div class="ds-toast-title" x-text="toast.title"></div>
+        <div class="ds-toast-desc" x-show="toast.description" x-text="toast.description"></div>
+      </div>
+      <button class="ds-toast-close" @click="toast.open=false"><span class="material-icons">close</span></button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://tswheeliewybnpisecco.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_kg4Ff9ILEFhG8PTVaGUVzw_izEzIjOm';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const POR_PAGINA = 10;
+
+function app(){
+  return {
+    ready:false, carregando:false,
+    eu: (()=>{ try{ return localStorage.getItem('eu') || ''; }catch(e){ return ''; } })(),
+    etapas:[], demandas:[], historico:[], carregandoHist:false,
+    vista: (()=>{ try{ return localStorage.getItem('vista') || 'quadro'; }catch(e){ return 'quadro'; } })(),
+    busca:'', filtroPessoa:'', mostrarConcluidas:false, pagina:1,
+    view:null, arrastando:null, dropAlvo:null,
+    form:{open:false},
+    confirmModal:{open:false, title:'', message:'', confirmLabel:'Confirmar', cancelLabel:'Cancelar', tone:'primary', onConfirm:null},
+    toast:{open:false, type:'success', title:'', description:''}, _toastT:null,
+
+    async init(){
+      this.$watch('vista', v => { try{ localStorage.setItem('vista', v); }catch(e){} });
+      this.$watch('eu', v => { try{ localStorage.setItem('eu', v); }catch(e){} });
+      await this.carregar();
+      this.ready = true;
+      sb.channel('demandas').on('postgres_changes', {event:'*', schema:'public', table:'demandas'}, () => this.carregarDemandas()).subscribe();
+    },
+
+    async carregar(){
+      const { data, error } = await sb.from('etapas').select('*').order('ordem');
+      if(error) return this.notify({type:'negative', title:'Erro ao carregar etapas', description:error.message});
+      this.etapas = data;
+      await this.carregarDemandas();
+    },
+    async carregarDemandas(){
+      const { data, error } = await sb.from('demandas').select('*').order('prazo', {ascending:true, nullsFirst:false}).order('id', {ascending:false});
+      if(error) return this.notify({type:'negative', title:'Erro ao carregar demandas', description:error.message});
+      this.demandas = data;
+      if(this.view){ const v = data.find(d => d.id===this.view.id); this.view = v || null; }
+    },
+
+    // ---------- derivados ----------
+    get pessoas(){ return [...new Set(this.etapas.flatMap(e => e.responsaveis))]; },
+    get etapasVisiveis(){ return this.etapas.filter(e => this.mostrarConcluidas || e.id!=='concluida').filter(e => !this.filtroPessoa || e.responsaveis.includes(this.filtroPessoa)); },
+    get filtradas(){
+      const q = this.busca.trim().toLowerCase().replace(/^#/, '');
+      return this.demandas.filter(d => {
+        if(!this.mostrarConcluidas && d.etapa==='concluida') return false;
+        if(this.filtroPessoa && !(this.etapa(d.etapa)?.responsaveis || []).includes(this.filtroPessoa)) return false;
+        if(!q) return true;
+        return String(d.id)===q || d.titulo.toLowerCase().includes(q) || (d.descricao||'').toLowerCase().includes(q);
+      });
+    },
+    porEtapa(id){ return this.filtradas.filter(d => d.etapa===id); },
+    get totalPaginas(){ return Math.max(1, Math.ceil(this.filtradas.length / POR_PAGINA)); },
+    get paginaAtual(){ const p = Math.min(this.pagina, this.totalPaginas); return this.filtradas.slice((p-1)*POR_PAGINA, p*POR_PAGINA); },
+    get paginas(){
+      const t=this.totalPaginas, c=Math.min(this.pagina,t), a=Math.max(1,c-1), b=Math.min(t,c+1), out=[];
+      if(a>1) out.push('…'); for(let n=a;n<=b;n++) out.push(n); if(b<t) out.push('…'); return out;
+    },
+    etapa(id){ return this.etapas.find(e => e.id===id); },
+    etapaTag(id){ return ({ux_ui:'ds-tag-info', validacao:'ds-tag-info', desenvolvimento:'ds-tag-neutral', handoff:'ds-tag-neutral', design_review:'ds-tag-warning', alteracao:'ds-tag-negative', perfil_acesso:'ds-tag-warning', concluida:'ds-tag-positive'})[id] || 'ds-tag-neutral'; },
+    prioridadeNome(p){ return ({baixa:'Baixa', media:'Média', alta:'Alta'})[p] || p; },
+    prioridadeTag(p){ return ({baixa:'ds-tag-neutral', media:'ds-tag-warning', alta:'ds-tag-negative'})[p]; },
+    atrasada(d){ if(!d.prazo || d.etapa==='concluida') return false; return d.prazo < hoje(); },
+    fmtData(s){ const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; },
+    fmtDataHora(s){ return new Date(s).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'}); },
+    linkSeguro(u){ try{ const x = new URL(u); return ['http:','https:'].includes(x.protocol) ? x.href : null; }catch(e){ return null; } },
+
+    // ---------- ações ----------
+    async abrirDetalhe(d){
+      this.view = d; this.carregandoHist = true; this.historico = [];
+      const { data } = await sb.from('demanda_historico').select('*').eq('demanda_id', d.id).order('created_at', {ascending:false});
+      this.historico = data || []; this.carregandoHist = false;
+    },
+    async mover(d, para){
+      if(!para || para===d.etapa) return;
+      const { error } = await sb.from('demandas').update({etapa:para, atualizado_por:this.eu || null}).eq('id', d.id);
+      if(error) return this.notify({type:'negative', title:'Não foi possível mover', description:error.message});
+      this.notify({type:'success', title:'Demanda movida', description:`#${d.id} agora está em ${this.etapa(para).nome}.`});
+      await this.carregarDemandas();
+      if(this.view && this.view.id===d.id) this.abrirDetalhe(this.view);
+    },
+    soltar(id){ const d = this.arrastando; this.dropAlvo = null; this.arrastando = null; if(d) this.mover(d, id); },
+
+    openForm(d){
+      this.form = d
+        ? {open:true, id:d.id, titulo:d.titulo, descricao:d.descricao||'', prioridade:d.prioridade, prazo:d.prazo||'', etapa:d.etapa, link:d.link||''}
+        : {open:true, id:null, titulo:'', descricao:'', prioridade:'media', prazo:'', etapa:'ux_ui', link:''};
+    },
+    async salvar(){
+      this.carregando = true;
+      const f = this.form;
+      const payload = { titulo:f.titulo.trim(), descricao:f.descricao.trim() || null, prioridade:f.prioridade, prazo:f.prazo || null, etapa:f.etapa, link:f.link.trim() || null, atualizado_por:this.eu || null };
+      if(!f.id) payload.criado_por = this.eu || null;
+      const { error } = f.id ? await sb.from('demandas').update(payload).eq('id', f.id) : await sb.from('demandas').insert(payload);
+      this.carregando = false;
+      if(error) return this.notify({type:'negative', title:'Não foi possível salvar', description:error.message});
+      this.form.open = false;
+      this.notify(f.id ? 'Demanda atualizada' : 'Demanda cadastrada');
+      await this.carregarDemandas();
+      if(this.view && this.view.id===f.id) this.abrirDetalhe(this.view);
+    },
+    confirmarExcluir(d){
+      this.openConfirm({ title:'Excluir demanda', message:`A demanda #${d.id} "${d.titulo}" e todo o histórico dela serão apagados. Essa ação não pode ser desfeita.`, confirmLabel:'Excluir', tone:'danger',
+        onConfirm: async () => {
+          const { error } = await sb.from('demandas').delete().eq('id', d.id);
+          if(error) return this.notify({type:'negative', title:'Não foi possível excluir', description:error.message});
+          if(this.view && this.view.id===d.id) this.view = null;
+          this.notify('Demanda excluída'); this.carregarDemandas();
+        }});
+    },
+
+    // ---------- DS: confirmação e toast ----------
+    openConfirm(payload){ this.confirmModal = Object.assign({open:true, title:'Confirmar ação', message:'Tem certeza que deseja continuar?', confirmLabel:'Confirmar', cancelLabel:'Cancelar', tone:'primary', onConfirm:null}, payload); },
+    acceptConfirm(){ const fn = this.confirmModal.onConfirm; this.confirmModal.open = false; if(fn) setTimeout(fn, 150); },
+    cancelConfirm(){ this.confirmModal.open = false; },
+    notify(t){
+      const o = typeof t === 'string' ? {type:'success', title:t} : t;
+      this.toast = Object.assign({open:true, type:'success', title:'', description:''}, o, {open:true});
+      clearTimeout(this._toastT); this._toastT = setTimeout(() => this.toast.open = false, o.duration || 4000);
+    },
+  };
+}
+function hoje(){ const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Demandas · PGMais
 
-Quadro de demandas do fluxo UX/UI → Validação → Desenvolvimento → Handoff → Design Review → Alteração → Pendente perfil de acesso.
+Quadro de demandas do fluxo UX/UI → Validação → Handoff → Desenvolvimento → Design Review → Alteração → Pendente perfil de acesso.
 Site estático (GitHub Pages) com banco no Supabase e visual do Design System do ONE.
 
 ## Integração com o Jira (opcional)
